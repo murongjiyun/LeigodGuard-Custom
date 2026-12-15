@@ -194,7 +194,7 @@ class Monitor(threading.Thread):
         系统只给几秒钟，所以这里不排队、不等下一次 tick，直接打接口；
         成功就清掉待补标记，失败则把标记留着，下次启动第一时间补。
         """
-        if not self.cfg.get("account_token"):
+        if not self.client.has_credentials():
             return False
         paused = self.leigod_status.get("paused")
         if paused is True:
@@ -749,10 +749,10 @@ class Monitor(threading.Thread):
         return running
 
     def _refresh_info_if_due(self):
-        token = self.cfg.get("account_token")
+        has_cred = self.client.has_credentials()
         with self._lock:
-            self.leigod_status["configured"] = bool(token)
-        if not token:
+            self.leigod_status["configured"] = bool(has_cred)
+        if not has_cred:
             return
         self._info_tick += 1
         if self._info_tick % 6 != 1:  # 首次立即，其后每 ~30 秒
@@ -985,8 +985,8 @@ class Monitor(threading.Thread):
             self.schedule_session_sync()
 
     def _try_pause(self, force: bool = False):
-        if not self.cfg.get("account_token"):
-            self.leigod_status["last_error"] = "未配置雷神账号令牌，无法自动暂停"
+        if not self.client.has_credentials():
+            self.leigod_status["last_error"] = "未找到雷神客户端日志或账号令牌，无法自动暂停"
             if not self._no_token_reported:
                 self._no_token_reported = True
                 self.cfg.add_event("pause_error", "未配置账号令牌，自动暂停未执行（请到设置中登录）")

@@ -347,7 +347,7 @@ class Api:
             "monitor": snap,
             "games_count": len(games),
             "enabled_count": sum(1 for g in games if g.get("enabled", True)),
-            "token_configured": bool(self.cfg.get("account_token")),
+            "token_configured": bool(self.client.has_credentials()),
             # 令牌剩余天数 / 续期状态：设置页显示，仪表盘也能用
             "token": self.token_status(),
             "events": self.cfg.recent_events(40),
@@ -515,8 +515,8 @@ class Api:
 
     # ---------- 雷神控制 ----------
     def pause_now(self) -> dict:
-        if not self.cfg.get("account_token"):
-            raise ValueError("请先在设置中登录雷神账号")
+        if not self.client.has_credentials():
+            raise ValueError("未找到雷神客户端日志令牌，请先运行雷神或在设置中登录")
         ok, msg = leigod_mod.call_pause(self.client)
         self.monitor.note_paused(True, "")
         if ok:
@@ -528,8 +528,8 @@ class Api:
         return {"ok": ok, "msg": msg}
 
     def recover_now(self) -> dict:
-        if not self.cfg.get("account_token"):
-            raise ValueError("请先在设置中登录雷神账号")
+        if not self.client.has_credentials():
+            raise ValueError("未找到雷神客户端日志令牌，请先运行雷神或在设置中登录")
         ok, msg = leigod_mod.call_recover(self.client)
         self.monitor.note_paused(False, "")
         self.cfg.add_event("recover_manual", "手动恢复了加速时长" + (f"（{msg}）" if msg else ""))

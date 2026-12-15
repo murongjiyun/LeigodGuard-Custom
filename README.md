@@ -1,8 +1,20 @@
-# 雷神守护 (LeiGod Guard)
+# 雷神守护增强版 (LeiGod Guard Custom)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D6.svg)](#注意事项)
-[![Python](https://img.shields.io/badge/python-3.13%2B-3776AB.svg)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/python-3.12%2B-3776AB.svg)](https://www.python.org/)
+
+> 本仓库基于开源项目 [2751493424/leigod-guard](https://github.com/2751493424/leigod-guard)（GPL-3.0）二次增强，融合了 [No-name0719/leigod-autostop](https://github.com/No-name0719/leigod-autostop) 的「客户端日志免密提 Token + `api1.leigod.com` RC4 协议」方案，保留原版全部游戏进程监控与关机保护能力的同时，实现**免手动登录、自动随客户端续期、精准读取服务端暂停状态**。
+
+## 本版增强特性
+
+- 🔐 **双通道免密精准查状态与暂停**（`app/leigod.py`）：
+  - **优先通道**：自动读取雷神客户端本地 `resources/llogs/http-*.log` 中最新的 `account_token` 与 `hardware_id`，通过 RC4 + raw deflate/zlib 协议直连 `api1.leigod.com/client/pause/status`、`/client/pause`、`/client/recover`，直接获取服务端权威 `pause_status` 与剩余时长，Token 失效时自动重扫日志刷新，无需保存账号密码或反复弹窗登录；
+  - **兜底通道**：当本机尚未产生客户端日志时，无缝回退至原版 `webapi.leigod.com` 网页令牌接口。
+- 📂 **默认安装目录兼容修复**（`app/leigod_local.py`）：补全标准单层安装路径 `C:\Program Files (x86)\LeiGod_Acc` 与 `C:\Program Files\LeiGod_Acc`，雷神未运行时也能定位日志目录。
+- 🛡️ **全链路免密凭据守卫**（`app/monitor.py`、`app/main.py`）：状态轮询、退出游戏自动暂停、手动暂停/恢复与关机保护统一接入双通道凭据检测。
+
+---
 
 玩完游戏经常忘记关闭雷神加速器，导致加速时长白白流失？**雷神守护**会在游戏退出后自动调用雷神官方接口暂停加速时长，一秒都不浪费。
 
@@ -387,6 +399,13 @@ cd frontend && npm install && npm run build
 - 「雷神在加速什么」读取的是客户端日志 `resources/llogs/main-<年>-<月>-<日>.log`。
   如果客户端升级后日志格式变了，程序会退化成「只按游戏进程判断」并在仪表盘提示读不到状态。
   雷神 webapi 的 `user_info` 只有账号和时长，**没有**当前加速游戏，所以只能读本地日志。
+
+## 致谢与贡献者 (Acknowledgements)
+
+衷心感谢以下开源项目作者及所有社区贡献者的出色工作，本项目站在他们的肩膀上完成：
+
+- **[2751493424/leigod-guard](https://github.com/2751493424/leigod-guard)**（FrostStone 及全体贡献者）：提供本项目完整的基础架构，包括多平台游戏目录扫描、反作弊/通用进程防误判机制、关机/睡眠/异常退出补停、高权限开机自启与现代化的 Vue 3 + WebView2 桌面端界面。
+- **[No-name0719/leigod-autostop](https://github.com/No-name0719/leigod-autostop)**（No-name0719 及全体贡献者）：提供极具启发性的雷神客户端 `resources/llogs/http-*.log` 凭证自动提取思路，以及 `api1.leigod.com/client/pause/*` 的 RC4 + deflate/zlib 加解密与 `pause_status` 状态解析方案。
 
 ## 许可证
 

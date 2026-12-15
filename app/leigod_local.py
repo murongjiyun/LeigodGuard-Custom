@@ -57,6 +57,8 @@ def find_install_dir() -> str:
     except Exception:  # noqa: BLE001
         pass
     for guess in (
+        r"C:\Program Files (x86)\LeiGod_Acc",
+        r"C:\Program Files\LeiGod_Acc",
         r"C:\Program Files\LeiGod_Acc\LeiGod_Acc",
         r"C:\Program Files (x86)\LeiGod_Acc\LeiGod_Acc",
     ):
