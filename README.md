@@ -405,6 +405,7 @@ cd frontend && npm install && npm run build
 
 - **[2751493424/leigod-guard](https://github.com/2751493424/leigod-guard)**（FrostStone 及全体贡献者）：提供本项目完整的基础架构，包括多平台游戏目录扫描、反作弊/通用进程防误判机制、关机/睡眠/异常退出补停、高权限开机自启与现代化的 Vue 3 + WebView2 桌面端界面。
 - **[No-name0719/leigod-autostop](https://github.com/No-name0719/leigod-autostop)**（No-name0719 及全体贡献者）：提供极具启发性的雷神客户端 `resources/llogs/http-*.log` 凭证自动提取思路，以及 `api1.leigod.com/client/pause/*` 的 RC4 + deflate/zlib 加解密与 `pause_status` 状态解析方案。
+- **Gemini（Google DeepMind）**：本仓库在上述开源项目基础上新增的双通道免密 RC4 客户端接口集成、路径兼容修复、凭据守卫改造与文档整理代码均由 Gemini 编写完成。
 
 ## 许可证
 

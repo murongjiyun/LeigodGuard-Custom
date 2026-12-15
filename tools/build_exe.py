@@ -113,6 +113,7 @@ def write_readme(target_dir: str) -> None:
 * 本版仓库：https://github.com/murongjiyun/LeigodGuard-Custom
 * 致谢上游底座：https://github.com/2751493424/leigod-guard (FrostStone 及全体贡献者)
 * 致谢客户端日志 RC4 协议方案：https://github.com/No-name0719/leigod-autostop (No-name0719 及全体贡献者)
+* 其余增强改造代码由 Gemini 编写完成。
 """
     with open(os.path.join(target_dir, "使用说明.txt"), "w", encoding="utf-8") as f:
         f.write(text)
