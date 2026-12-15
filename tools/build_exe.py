@@ -89,23 +89,30 @@ def run_pyinstaller() -> str:
 
 def write_readme(target_dir: str) -> None:
     """包里附一份纯文本说明，别人解压后不用翻 GitHub 也知道怎么用。"""
-    text = """雷神守护（LeigodGuard）便携版
-==============================
+    text = """雷神守护增强版（LeigodGuard Custom）便携版
+==========================================
 
-1. 双击 LeigodGuard.exe 即可运行，不需要安装 Python。
-2. 首次运行会在同目录建 data\\ 文件夹，放配置、日志和令牌（加密后保存）。
-3. 想让它跟着雷神自动起来：设置页打开「雷神启动时自动运行本工具」。
-4. 想要开机自启：设置页打开「开机自动启动」。
-5. 卸载：关掉程序，整个文件夹删掉即可，不写注册表残留（自启项请在设置页先关掉）。
+1. 先确保雷神加速器客户端至少运行登录过一次。
+2. 双击 LeigodGuard.exe 即可运行，不需要安装 Python，也无需手动弹窗登录：
+   程序会自动从雷神本地日志读取最新凭证，通过 RC4 官方客户端接口精准查询暂停状态与剩余时长。
+   （若本机尚未产生客户端日志，也可在设置页手动登录网页版令牌作为兜底。）
+3. 首次运行会在同目录建 data\\ 文件夹，放配置、日志和加密令牌（纯本地，不上传）。
+4. 推荐开启「开机自动启动」（设置页一键开关，优先注册高权限计划任务，开机免 UAC）
+   或开启「雷神启动时自动运行本工具」（二选一即可）。
+5. 卸载：先在设置页关闭自启，退出程序后直接删除整个文件夹即可。
 
 注意
 ----
-* 不要单独移动 LeigodGuard.exe：它要和 _internal 文件夹放在一起。
+* 不要单独移动 LeigodGuard.exe：它必须和 _internal 文件夹放在一起。
 * 需要系统已安装 WebView2 运行时（Windows 10/11 一般自带）。
-* 本程序用官方接口暂停加速时长，不修改雷神客户端本身。
+* 本程序仅调用官方接口暂停加速时长，不修改雷神客户端本身。
 
-许可证：GPL-3.0-or-later
-项目地址：https://github.com/2751493424/leigod-guard
+许可证与致谢
+------------
+* 许可证：GPL-3.0-or-later
+* 本版仓库：https://github.com/murongjiyun/LeigodGuard-Custom
+* 致谢上游底座：https://github.com/2751493424/leigod-guard (FrostStone 及全体贡献者)
+* 致谢客户端日志 RC4 协议方案：https://github.com/No-name0719/leigod-autostop (No-name0719 及全体贡献者)
 """
     with open(os.path.join(target_dir, "使用说明.txt"), "w", encoding="utf-8") as f:
         f.write(text)
