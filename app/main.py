@@ -749,18 +749,16 @@ class Api:
 
     def _renew_worker(self, auto: bool):
         try:
-            token = self._silent_probe()
-            if token:
-                self._renew_quiet = False
-                self._store_renewed(token)
-                return
             if auto:
-                # 每个进程周期只自动弹一次窗，关掉了就别再每 6 小时打扰一次
+                # 后台自动流程绝不在子线程创建隐藏/可见 WebView2 窗口：
+                # 在 pythonnet + WinForms 下跨线程 create_window/evaluate_js 会触发
+                # 0x8001010d 死锁导致主窗口无响应。只记录一次提示事件，等用户手动点登录。
                 self._renew_quiet = True
                 self.cfg.add_event(
                     "token",
-                    "令牌即将到期：后台静默续期没成功，已打开登录窗口，登录一次即可自动续期",
+                    "令牌即将到期：为避免后台弹窗卡死，已改为仅记录提示，请在设置页手动登录续期",
                 )
+                return
             self.open_login(reason="renew")
         except Exception as exc:  # noqa: BLE001
             self.cfg.add_event("token", f"自动续期失败：{type(exc).__name__}: {exc}")

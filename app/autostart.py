@@ -38,8 +38,8 @@ def _pythonw() -> str:
 
 
 def command() -> str:
-    """要执行的命令行。不带 --no-elevate：万一落到 Run 项，也要能自己提权。"""
-    return runtime.subprocess_quote(runtime.main_cmd())
+    """要执行的命令行。开机自启默认带 --minimized，静默收进任务栏不弹主窗口。"""
+    return runtime.subprocess_quote(runtime.main_cmd(["--minimized"]))
 
 
 def _is_admin() -> bool:
