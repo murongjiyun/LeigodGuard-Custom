@@ -464,7 +464,7 @@ async function resetAll() {
     </Card>
 
     <!-- 守护参数 -->
-    <Card class="card-sheen lg:col-start-2 lg:row-span-2 lg:row-start-1">
+    <Card class="card-sheen lg:col-start-2 lg:row-start-1">
       <CardHeader>
         <CardTitle class="flex items-center gap-2.5">
           <span class="bg-muted text-muted-foreground flex size-7 items-center justify-center rounded-lg">
@@ -636,7 +636,7 @@ async function resetAll() {
     </Card>
 
     <!-- 重置 -->
-    <Card class="card-sheen lg:col-start-1 lg:row-start-2">
+    <Card class="card-sheen lg:col-span-2">
       <CardHeader>
         <CardTitle class="flex items-center gap-2.5">
           <span class="bg-muted text-muted-foreground flex size-7 items-center justify-center rounded-lg">
@@ -689,5 +689,6 @@ async function resetAll() {
         </div>
       </CardContent>
     </Card>
+
   </div>
 </template>

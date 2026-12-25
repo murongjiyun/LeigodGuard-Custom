@@ -63,12 +63,12 @@ import leigod_local  # noqa: E402
 import secure_store  # noqa: E402
 import sdk_control  # noqa: E402
 import shutdown_hook  # noqa: E402
-from config import Config  # noqa: E402
+from config import Config, DEFAULTS  # noqa: E402
 from monitor import Monitor  # noqa: E402
 from scanner import GameScanner, is_non_game_entry  # noqa: E402
 
 APP_NAME = "雷神守护"
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.0.3"
 # 开源仓库地址：设置页里展示，点击用系统默认浏览器打开
 PROJECT_URL = "https://github.com/2751493424/leigod-guard"
 
@@ -388,6 +388,10 @@ class Api:
             "project_url": PROJECT_URL,
             # 令牌到期前自动续期
             "token_renew_enabled": bool(self.cfg.get("token_renew_enabled")),
+            # 免时长加速名单（不消耗时长的平台/功能，不算在玩游戏）
+            "free_blacklist_enabled": bool(self.cfg.get("free_blacklist_enabled")),
+            "free_blacklist": list(self.cfg.get("free_blacklist") or []),
+            "free_blacklist_defaults": list(DEFAULTS.get("free_blacklist") or []),
         }
 
     def set_autostart(self, enabled: bool) -> dict:
@@ -725,6 +729,57 @@ class Api:
     def set_token_renew(self, enabled: bool) -> dict:
         self.cfg.set("token_renew_enabled", bool(enabled))
         return {"ok": True, "enabled": bool(enabled)}
+
+    def set_game_free_accel(self, game_id: str, enabled: bool) -> dict:
+        """在「我的游戏」里把某个游戏标记为免费加速（不消耗时长）。"""
+        game = self.cfg.set_game_free_accel(str(game_id), bool(enabled))
+        if not game:
+            raise ValueError("游戏不存在")
+        name = game.get("name") or ""
+        self.cfg.add_event(
+            "blacklist",
+            f"已将「{name}」{'加入' if enabled else '移出'}免时长加速名单",
+        )
+        return {"ok": True, "game": game, "free_accel": bool(enabled)}
+
+    def set_free_blacklist(self, names=None, enabled=None) -> dict:
+        """保存免时长加速名单：names 传列表则整体替换，enabled 传布尔则切总开关。"""
+        changed = False
+        if enabled is not None:
+            flag = bool(enabled)
+            if bool(self.cfg.get("free_blacklist_enabled")) != flag:
+                self.cfg.set("free_blacklist_enabled", flag)
+                changed = True
+                self.cfg.add_event(
+                    "blacklist",
+                    "已开启免时长加速名单" if flag else "已关闭免时长加速名单",
+                )
+        if names is not None:
+            if not isinstance(names, (list, tuple)):
+                raise ValueError("黑名单必须是名称列表")
+            cleaned: list[str] = []
+            seen: set[str] = set()
+            for item in names:
+                name = str(item or "").strip()
+                if not name:
+                    continue
+                key = name.lower()
+                if key in seen:
+                    continue
+                seen.add(key)
+                cleaned.append(name[:60])
+                if len(cleaned) >= 200:
+                    break
+            if cleaned != list(self.cfg.get("free_blacklist") or []):
+                self.cfg.set("free_blacklist", cleaned)
+                changed = True
+                self.cfg.add_event("blacklist", f"免时长加速名单已更新（共 {len(cleaned)} 项）")
+        return {
+            "ok": True,
+            "changed": changed,
+            "free_blacklist_enabled": bool(self.cfg.get("free_blacklist_enabled")),
+            "free_blacklist": list(self.cfg.get("free_blacklist") or []),
+        }
 
     def renew_token(self, auto: bool = False) -> dict:
         """续期一次：先静默试，拿不到再弹登录窗。"""

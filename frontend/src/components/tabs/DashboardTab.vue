@@ -72,6 +72,7 @@ const accelText = computed(() => {
   const a = accel.value
   if (!a || !a.client_running) return '雷神客户端未运行'
   if (a.accelerating && a.game_name) {
+    if (a.free_blacklisted || a.free_time) return `免时长加速 · ${a.game_name}`
     return leigod.value?.paused ? `已暂停 · ${a.game_name}` : `加速中 · ${a.game_name}`
   }
   if (!a.log_found) return '客户端状态未知'
@@ -109,6 +110,7 @@ const typeMeta: Record<string, { label: string; variant: 'default' | 'secondary'
   accel_stale: { label: '加速空转', variant: 'secondary' },
   accel_blind: { label: '状态提示', variant: 'outline' },
   accel_linked: { label: '游戏对应', variant: 'outline' },
+  free_ignored: { label: '免时长加速', variant: 'secondary' },
   blind_timeout: { label: '线索超时', variant: 'secondary' },
   pause_shutdown: { label: '关机暂停', variant: 'default' },
   startup_pause: { label: '开机补暂停', variant: 'default' },

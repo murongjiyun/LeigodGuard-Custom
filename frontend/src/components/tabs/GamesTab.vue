@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import {
+  BanIcon,
   Gamepad2Icon,
   LayoutGridIcon,
   ListIcon,
   RefreshCwIcon,
+  RotateCcwIcon,
   Trash2Icon,
+  XIcon,
 } from '@lucide/vue'
 import GameIcon from '@/components/GameIcon.vue'
 import { Badge } from '@/components/ui/badge'
@@ -79,6 +82,43 @@ async function toggleEnabled(id: string, enabled: boolean) {
   } catch (e) {
     notice.error('操作失败', String(e))
   }
+}
+
+// ---- 免时长加速名单：在「我的游戏」里按游戏勾选 ----
+const freeEnabled = computed({
+  get: () => store.settings?.free_blacklist_enabled !== false,
+  set: (value: boolean) => {
+    void saveFree({ enabled: value })
+  },
+})
+const freeNames = computed(() => store.settings?.free_blacklist ?? [])
+const freeDefaults = computed(() => store.settings?.free_blacklist_defaults ?? [])
+
+async function saveFree(patch: { names?: string[]; enabled?: boolean }) {
+  try {
+    await apiCall('set_free_blacklist', patch.names ?? null, patch.enabled ?? null)
+    await refreshConfig()
+  } catch (e) {
+    notice.error('保存失败', String(e))
+    refreshConfig()
+  }
+}
+
+async function toggleFreeAccel(id: string, enabled: boolean) {
+  try {
+    await apiCall('set_game_free_accel', id, enabled)
+    await refreshConfig()
+  } catch (e) {
+    notice.error('操作失败', String(e))
+  }
+}
+
+async function removeFreeName(name: string) {
+  await saveFree({ names: freeNames.value.filter((item) => item !== name) })
+}
+
+async function restoreFreeDefaults() {
+  await saveFree({ names: [...freeDefaults.value] })
 }
 
 async function refreshIcons() {
@@ -181,6 +221,13 @@ async function refreshIcons() {
               )
             "
           >
+            <Badge
+              v-if="game.free_accel"
+              variant="secondary"
+              class="bg-destructive/15 text-destructive absolute top-2 left-2 text-[10px]"
+            >
+              免时长
+            </Badge>
             <GameIcon
               :game="game"
               size-class="size-20"
@@ -232,6 +279,7 @@ async function refreshIcons() {
               <TableHead>游戏</TableHead>
               <TableHead class="w-[92px]">来源</TableHead>
               <TableHead class="w-[80px]">启用</TableHead>
+              <TableHead class="w-[96px]">免时长</TableHead>
               <TableHead class="w-[60px] text-right">操作</TableHead>
             </TableRow>
           </TableHeader>
@@ -275,6 +323,12 @@ async function refreshIcons() {
                   @update:model-value="(v: boolean) => toggleEnabled(game.id, v)"
                 />
               </TableCell>
+              <TableCell>
+                <Switch
+                  :model-value="!!game.free_accel"
+                  @update:model-value="(v: boolean) => toggleFreeAccel(game.id, v)"
+                />
+              </TableCell>
               <TableCell class="text-right">
                 <Button
                   variant="ghost"
@@ -288,6 +342,61 @@ async function refreshIcons() {
             </TableRow>
           </TableBody>
         </Table>
+      </CardContent>
+    </Card>
+
+    <!-- 免时长加速名单：按游戏勾选 -->
+    <Card class="card-sheen">
+      <CardHeader>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <CardTitle class="flex items-center gap-2.5">
+            <span class="bg-destructive/15 text-destructive flex size-7 items-center justify-center rounded-lg">
+              <BanIcon class="size-4" />
+            </span>
+            免时长加速名单
+          </CardTitle>
+          <Switch v-model="freeEnabled" />
+        </div>
+      </CardHeader>
+      <CardContent class="flex flex-col gap-4">
+        <div v-if="games.length" class="flex flex-wrap gap-2">
+          <Button
+            v-for="game in games"
+            :key="game.id"
+            :variant="game.free_accel ? 'default' : 'outline'"
+            size="sm"
+            class="max-w-64"
+            @click="toggleFreeAccel(game.id, !game.free_accel)"
+          >
+            <GameIcon :game="game" size-class="size-5" rounded-class="rounded-md" fallback-text-class="text-[10px]" />
+            <span class="truncate">{{ game.name }}</span>
+          </Button>
+        </div>
+        <p v-else class="text-muted-foreground text-sm">还没有游戏</p>
+
+        <div v-if="freeNames.length || freeDefaults.length" class="flex flex-wrap items-center gap-2">
+          <Badge v-for="item in freeNames" :key="item" variant="secondary" class="gap-1 pr-1">
+            {{ item }}
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              class="text-muted-foreground -mr-0.5 rounded-full"
+              :aria-label="`移除 ${item}`"
+              @click="removeFreeName(item)"
+            >
+              <XIcon class="size-3" />
+            </Button>
+          </Badge>
+          <Button
+            variant="ghost"
+            size="sm"
+            :disabled="!freeDefaults.length"
+            @click="restoreFreeDefaults"
+          >
+            <RotateCcwIcon data-icon="inline-start" />
+            恢复默认
+          </Button>
+        </div>
       </CardContent>
     </Card>
   </div>

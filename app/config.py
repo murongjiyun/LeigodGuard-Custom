@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 import time
 import uuid
@@ -46,7 +47,41 @@ DEFAULTS = {
     # 超过这个时长仍拿不到任何进程线索，就按「游戏已退出」处理，走宽限期暂停——
     # 否则遇到客户端不给进程名的游戏，游戏退了时长也会一直烧下去。
     "blind_keep_minutes": 30,
+    # 免时长加速名单：雷神有一批「不消耗时长也能一直加速」的项目，客户端日志里
+    # 会带 isFreeTime=true。加速这些内容时本程序不该当成「在玩游戏」——
+    # 否则会自动恢复时长，反而把时长跑起来。
+    # 实测只有「Steam商店|社区」属于官方免费加速项（不含游戏加速）；EPIC 平台、
+    # Epic 游戏商城、Steam 远程同乐等仍会消耗时长，不能放进默认名单。
+    # 默认开启；列表里的名称按「包含 / 被包含」宽松匹配，忽略大小写与分隔符。
+    "free_blacklist_enabled": True,
+    "free_blacklist_ver": 2,  # 默认名单版本：<2 时自动摘掉旧版多加的条目
+    "free_blacklist": [
+        "Steam商店|社区",
+    ],
 }
+
+# 1.0.2 首次内置的默认名单里多加了这些项，实测它们仍会消耗时长。
+# 升级时从已有配置里摘掉（用户自己额外添加的其它条目保留）。
+_LEGACY_FREE_DEFAULTS = (
+    "Steam社区",
+    "Steam商店",
+    "Steam平台",
+    "Steam官网",
+    "Steam(免费加速)",
+    "Steam跨区入库",
+    "Steam远程同乐",
+    "EPIC平台",
+    "Epic游戏商城",
+    "Epic Games",
+)
+_FREE_STRIP = re.compile(r"[\s|｜/\\·・\-—_,，、()（）\[\]【】]+")
+
+
+def _norm_free(name: str) -> str:
+    return _FREE_STRIP.sub("", str(name or "").strip().lower())
+
+
+_LEGACY_FREE_KEYS = {_norm_free(x) for x in _LEGACY_FREE_DEFAULTS}
 
 
 class Config:
@@ -94,8 +129,18 @@ class Config:
                 return
             self._legacy_plain = False
 
-        if getattr(self, "_legacy_plain", False):
-            self.save()  # 迁移成密文，同时删除明文
+        # 旧版默认名单迁移：摘掉 1.0.2 多加的 Steam社区 / EPIC平台 等条目。
+        # 必须放在令牌解密之后再做 save，否则会把已保存的令牌密文抹掉。
+        migrated = False
+        if raw.get("free_blacklist_ver", 1) < DEFAULTS["free_blacklist_ver"]:
+            items = self.data.get("free_blacklist")
+            if isinstance(items, list):
+                self.data["free_blacklist"] = [x for x in items if _norm_free(x) not in _LEGACY_FREE_KEYS]
+            self.data["free_blacklist_ver"] = DEFAULTS["free_blacklist_ver"]
+            migrated = True
+
+        if getattr(self, "_legacy_plain", False) or migrated:
+            self.save()  # 迁移成密文 / 写回清理后的黑名单，同时删除明文
 
     def save(self):
         """写盘：令牌一律以 DPAPI 密文形式保存，绝不明文落盘。"""
@@ -229,6 +274,16 @@ class Config:
                     return True
             return False
 
+    def set_game_free_accel(self, game_id: str, enabled: bool) -> dict | None:
+        """把某个监控游戏标成「免费加速」（不消耗时长），按游戏选择而不是按名字匹配。"""
+        with self._lock:
+            for game in self.data["games"]:
+                if game.get("id") == game_id:
+                    game["free_accel"] = bool(enabled)
+                    self.save()
+                    return game
+            return None
+
     # ---- 雷神侧「加速目标」与监控游戏的对应关系 ----
     # 雷神客户端有时只写 start-acc（游戏名 + game_id），不写进程名；同一个游戏在两边
     # 名字还常常不一样（雷神叫「绝地求生」，Steam 里叫「PUBG: BATTLEGROUNDS」）。
@@ -287,6 +342,9 @@ class Config:
             if scope in ("settings", "all"):
                 for key in ("interval", "grace_seconds", "auto_recover"):
                     self.data[key] = DEFAULTS[key]
+                # 黑名单也属于参数：恢复默认时回到内置列表并重新启用
+                self.data["free_blacklist_enabled"] = DEFAULTS["free_blacklist_enabled"]
+                self.data["free_blacklist"] = list(DEFAULTS["free_blacklist"])
             if scope in ("games", "all"):
                 removed = len(self.data.get("games") or [])
                 self.data["games"] = []

@@ -196,6 +196,9 @@ class LeigodLocalWatcher:
             "game_id": "",
             "game_name": "",
             "line_name": "",
+            # 客户端自己标的「本次加速不消耗时长」（isFreeTime），
+            # 如 Steam商店|社区
+            "free_time": False,
             "updated_at": 0.0,
         }
 
@@ -324,6 +327,7 @@ class LeigodLocalWatcher:
                     self.state["game_name"] = game_name
                 self.state["status"] = status
                 self.state["line_name"] = str(option.get("show_name") or "")
+                self.state["free_time"] = bool(option.get("isFreeTime"))
                 self.state["updated_at"] = time.time()
                 if status == "running":
                     self.state["accelerating"] = True
@@ -342,6 +346,7 @@ class LeigodLocalWatcher:
                 self.state["game_id"] = new_id
                 self.state["game_name"] = str(payload.get("game_name") or self.state["game_name"])
                 self.state["line_name"] = str(payload.get("show_name") or "")
+                self.state["free_time"] = bool(payload.get("isFreeTime"))
                 self.state["status"] = "starting"
                 self.state["accelerating"] = True
                 self.state["updated_at"] = time.time()
@@ -351,6 +356,7 @@ class LeigodLocalWatcher:
         if _STOP_ACC in line:
             with self._lock:
                 self.state["accelerating"] = False
+                self.state["free_time"] = False
                 self.state["status"] = "normal"
                 self.state["updated_at"] = time.time()
             return

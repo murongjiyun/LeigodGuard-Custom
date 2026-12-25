@@ -10,6 +10,8 @@ export interface GameItem {
   install_dir: string
   exes: string[]
   enabled: boolean
+  /** 标记为免费加速（雷神加速它不消耗时长，不当作在玩） */
+  free_accel?: boolean
   /** 从 exe 提取的图标地址，后台异步生成，可能为空 */
   icon?: string
 }
@@ -41,6 +43,10 @@ export interface AccelStatus {
   line_name: string
   exes: string[]
   auto_added: string
+  /** 客户端标记本次加速不消耗时长（isFreeTime） */
+  free_time?: boolean
+  /** 命中免时长加速名单（或 isFreeTime），不当作在玩游戏 */
+  free_blacklisted?: boolean
 }
 
 export interface MonitorStatus {
@@ -106,6 +112,10 @@ export interface AppSettings {
   project_url?: string
   /** 令牌到期前自动续期 */
   token_renew_enabled?: boolean
+  /** 免时长加速名单：默认开启，命中的平台/游戏不算在玩、不会自动开启时长 */
+  free_blacklist_enabled?: boolean
+  free_blacklist?: string[]
+  free_blacklist_defaults?: string[]
   token_configured: boolean
   token_masked: string
 }
