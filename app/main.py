@@ -1344,21 +1344,14 @@ def main():
         height=800,
         min_size=(980, 660),
         background_color="#0b0d12",
+        minimized=start_minimized,
     )
     api.attach_window(window)
 
     def _after_start():
-        # 看门狗拉起时直接收进任务栏，不打断用户正在做的事。
-        # 注意 window.minimize() 返回 None（不是 True/False），不能拿返回值判断，
-        # 否则会一直重试——用户刚点任务栏恢复就又被压回去。
-        if not start_minimized:
-            return
-        for _ in range(2):
-            try:
-                window.minimize()
-                return
-            except Exception:  # noqa: BLE001
-                time.sleep(0.3)
+        # 已通过 create_window(minimized=True) 在建窗阶段直接最小化，
+        # 这里不再补调 window.minimize()，避免用户刚点任务栏恢复又被压回去。
+        return
 
     # private_mode=False + 固定 storage_path：把内嵌浏览器的登录态留在本机，
     # 到期续期时才有机会免验证码拿到新令牌（之前是临时会话，每次都得重新登录）。
