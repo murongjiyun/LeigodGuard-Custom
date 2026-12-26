@@ -1194,6 +1194,58 @@ def _start_http_server() -> int:
 
 
 _single_instance_handle = None
+_SHOW_EVENT_NAME = "Local\\LeiGodGuard_ShowWindow"
+
+
+def _signal_existing_instance() -> bool:
+    """通知已在后台静默运行的实例把主窗口显示出来。"""
+    try:
+        import ctypes
+
+        EVENT_MODIFY_STATE = 0x0002
+        kernel32 = ctypes.windll.kernel32
+        ev = kernel32.OpenEventW(EVENT_MODIFY_STATE, False, _SHOW_EVENT_NAME)
+        if not ev:
+            return False
+        try:
+            return bool(kernel32.SetEvent(ev))
+        finally:
+            kernel32.CloseHandle(ev)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _start_show_event_listener(window) -> None:
+    """监听唤醒事件：用户再次打开 exe 时把隐藏的后台主窗口拉起来。"""
+    if os.name != "nt":
+        return
+
+    def _listen():
+        try:
+            import ctypes
+
+            kernel32 = ctypes.windll.kernel32
+            ev = kernel32.CreateEventW(None, False, False, _SHOW_EVENT_NAME)
+            if not ev:
+                return
+            INFINITE = 0xFFFFFFFF
+            try:
+                while True:
+                    rc = kernel32.WaitForSingleObject(ev, INFINITE)
+                    if rc != 0:
+                        time.sleep(0.5)
+                        continue
+                    try:
+                        window.show()
+                        window.restore()
+                    except Exception:  # noqa: BLE001
+                        pass
+            finally:
+                kernel32.CloseHandle(ev)
+        except Exception:  # noqa: BLE001
+            pass
+
+    threading.Thread(target=_listen, daemon=True, name="show-window-listener").start()
 
 
 def _acquire_single_instance() -> bool:
@@ -1211,6 +1263,9 @@ def _acquire_single_instance() -> bool:
             if "--minimized" in sys.argv:
                 # 看门狗在后台拉起时撞上已在运行的实例：静默退出，
                 # 不要弹窗——用户可能正打着游戏，什么都没做
+                return False
+            # 已有后台静默实例在跑：优先唤醒它的主窗口，而不是弹窗报错
+            if _signal_existing_instance():
                 return False
             try:
                 ctypes.windll.user32.MessageBoxW(
@@ -1344,13 +1399,14 @@ def main():
         height=800,
         min_size=(980, 660),
         background_color="#0b0d12",
-        minimized=start_minimized,
+        hidden=start_minimized,
     )
     api.attach_window(window)
+    _start_show_event_listener(window)
 
     def _after_start():
-        # 已通过 create_window(minimized=True) 在建窗阶段直接最小化，
-        # 这里不再补调 window.minimize()，避免用户刚点任务栏恢复又被压回去。
+        # --minimized 下使用 hidden=True 启动（pywebview 会 Opacity=0 -> Show -> Hide），
+        # 彻底做到零弹窗、零闪烁、无任务栏占位；再次双击 exe 时通过唤醒事件显示窗口。
         return
 
     # private_mode=False + 固定 storage_path：把内嵌浏览器的登录态留在本机，
