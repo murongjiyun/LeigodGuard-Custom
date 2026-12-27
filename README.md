@@ -13,6 +13,11 @@
   - **兜底通道**：当本机尚未产生客户端日志时，无缝回退至原版 `webapi.leigod.com` 网页令牌接口。
 - 📂 **默认安装目录兼容修复**（`app/leigod_local.py`）：补全标准单层安装路径 `C:\Program Files (x86)\LeiGod_Acc` 与 `C:\Program Files\LeiGod_Acc`，雷神未运行时也能定位日志目录。
 - 🛡️ **全链路免密凭据守卫**（`app/monitor.py`、`app/main.py`）：状态轮询、退出游戏自动暂停、手动暂停/恢复与关机保护统一接入双通道凭据检测。
+- 🔕 **真正静默开机自启 + 再次双击唤醒**（`app/autostart.py`、`app/main.py`）：
+  - 开机自启计划任务默认携带 `--minimized`，并以 `pywebview` 原生 `hidden=True` 启动（`Opacity=0 -> Show -> Hide -> Opacity=1`），开机**不弹窗、不闪烁、无任务栏占位**；
+  - 内置 `Local\LeiGodGuard_ShowWindow` 唤醒事件：当后台静默实例已在运行时，再次双击 `LeigodGuard.exe` 会直接唤起已有主窗口，不再弹出「已经在运行中」提示框。
+- 🧯 **修复 WebView2 后台续期跨线程死锁**（`app/main.py`）：后台自动续期（`auto=True`）不再在子线程创建隐藏 `_silent_probe` 或自动弹出登录窗口（根除 `0x8001010d` 导致主窗口「未响应」），改为仅记录一次提示事件，由用户在设置页手动登录/续期。
+- 🔄 **已同步上游 `v1.0.3`**：集成免时长加速名单（可在「我的游戏」页按游戏勾选 `free_accel`，默认仅保留 `Steam商店|社区`，并自动忽略客户端 `isFreeTime=true` 项）。
 
 ---
 
@@ -355,7 +360,8 @@ JSON.parse(localStorage.getItem('account_token')).account_token
 ## 常见问题
 
 - **双击 run.bat 出现一堆"不是内部或外部命令"**：旧版脚本含中文导致的编码问题，现已改为纯英文脚本，重新使用仓库中的 `run.bat` 即可。
-- **打开了两个窗口**：旧版脚本在启动失败时会再跑一次回退命令。现在脚本只启动一个实例，且程序内置单实例锁，重复双击只会提示"已经在运行中"。
+- **打开了两个窗口 / 静默启动后怎么打开界面**：程序内置单实例锁。若后台正以 `--minimized` 静默运行，直接再次双击 `LeigodGuard.exe` 即可通过命名事件（`Local\LeiGodGuard_ShowWindow`）唤起已有主窗口，不会重复启动或弹窗报错。
+- **启动时窗口闪烁 / 后台自动续期卡死**：当前版本在 `--minimized` 下改用 `hidden=True` 启动（零弹窗、零闪烁、无任务栏占位），并禁用后台自动子线程创建 WebView2 窗口，避免 `0x8001010d` 跨线程死锁导致主窗口无响应。
 - **窗口打开后马上消失 / 界面空白**：先看 `data/app.log`。老版本用过 pywebview 的 JS 桥，会因 GIL 争抢被系统以「无响应」强杀；当前版本已改为本地 HTTP 调用，若仍异常请确认前端已 `npm run build`。
 - **登录窗口没弹出**：确认系统已安装 WebView2 运行时（Windows 10/11 一般自带），或改用「手动粘贴令牌」。
 - **关掉游戏后直接关机，时长还是被扣了**：见上面的「关机保护」。正常关机/注销/睡眠都会被拦下来暂停；
